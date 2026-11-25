@@ -203,7 +203,7 @@ pub struct UserAccessKey {
     pub access_key_id: String,
     /// Secret key (only returned at creation).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub secret_access_key: Option<String>,
+    pub secret_access_key: Option<crate::types::common::SecretString>,
     /// Key status (`Active` or `Inactive`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,

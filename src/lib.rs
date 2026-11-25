@@ -5,6 +5,9 @@ pub mod config;
 pub mod error;
 pub mod types;
 
+#[cfg(test)]
+pub(crate) mod test_support;
+
 // Domain modules
 pub mod account;
 pub mod audit_log;
@@ -29,7 +32,7 @@ pub mod zone;
 
 pub use client::{Client, ClientBuilder};
 pub use config::{AuthMode, ClientConfig};
-pub use error::{ApiError, Error, ErrorCode, Result};
+pub use error::{ApiError, DecodeError, Error, ErrorCode, Result};
 
 /// Re-export of [`reqwest`] to guarantee version compatibility when using
 /// [`ClientBuilder::http_client()`] with a custom `reqwest::Client`.

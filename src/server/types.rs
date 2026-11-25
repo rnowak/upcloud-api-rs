@@ -459,7 +459,7 @@ pub struct ServerDetails {
     pub remote_access_type: Option<String>,
     /// Remote access password.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub remote_access_password: Option<String>,
+    pub remote_access_password: Option<crate::types::common::SecretString>,
     /// Remote access hostname.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub remote_access_host: Option<String>,
@@ -483,7 +483,7 @@ pub struct ServerDetails {
     pub devices: Option<ServerDevices>,
     /// Generated root password (only in create responses).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub password: Option<String>,
+    pub password: Option<crate::types::common::SecretString>,
 }
 
 impl std::ops::Deref for ServerDetails {
@@ -621,7 +621,7 @@ pub struct CreateRequest {
     pub remote_access_type: Option<RemoteAccessType>,
     /// Remote access password.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub remote_access_password: Option<String>,
+    pub remote_access_password: Option<crate::types::common::SecretString>,
 }
 
 /// Storage device definition for server creation.
@@ -788,7 +788,7 @@ pub struct ModifyRequest {
     pub remote_access_type: Option<RemoteAccessType>,
     /// Remote access password.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub remote_access_password: Option<String>,
+    pub remote_access_password: Option<crate::types::common::SecretString>,
 }
 
 /// Request to start a stopped server.

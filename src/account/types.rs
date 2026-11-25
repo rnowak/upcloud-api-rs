@@ -354,7 +354,7 @@ pub struct CreateSubaccountRequest {
     /// Username (4–64 characters).
     pub username: String,
     /// Account password.
-    pub password: String,
+    pub password: crate::types::common::SecretString,
     /// First name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_name: Option<String>,
@@ -485,7 +485,7 @@ pub struct CreateTokenRequest {
 #[non_exhaustive]
 pub struct CreateTokenResponse {
     /// The bearer token value — only returned at creation time.
-    pub token: String,
+    pub token: crate::types::common::SecretString,
     /// Unique identifier for the token.
     pub id: String,
     /// Token name.

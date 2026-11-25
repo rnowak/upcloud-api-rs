@@ -6,7 +6,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     config::{AuthMode, ClientConfig},
-    error::{ApiError, Error, ErrorCode, ErrorEnvelope},
+    error::{ApiError, DecodeError, Error, ErrorCode, ErrorEnvelope},
 };
 
 /// The main UpCloud API client.
@@ -266,7 +266,8 @@ async fn parse_response<T: DeserializeOwned>(resp: Response) -> Result<T, Error>
     let status = resp.status();
     if status.is_success() {
         let body = resp.bytes().await?;
-        serde_json::from_slice(&body).map_err(Error::Json)
+        serde_json::from_slice(&body)
+            .map_err(|e| Error::Decode(DecodeError::from_json(status.as_u16(), &e)))
     } else {
         Err(map_error_response(status, resp).await)
     }
@@ -291,7 +292,7 @@ async fn map_error_response(status: StatusCode, resp: Response) -> Error {
             status: code,
         })
     } else {
-        let message = String::from_utf8_lossy(&body).into_owned();
+        let message = sanitize_error_body(&body);
         Error::Api(ApiError {
             error_code: ErrorCode::Unknown("UNKNOWN".to_string()),
             error_message: if message.is_empty() {
@@ -302,6 +303,23 @@ async fn map_error_response(status: StatusCode, resp: Response) -> Error {
             status: code,
         })
     }
+}
+
+/// Maximum number of characters of a non-JSON error body kept in [`ApiError`].
+const MAX_ERROR_BODY_CHARS: usize = 256;
+
+/// Keeps a short, single-line excerpt of a non-JSON error body (e.g. a proxy page).
+fn sanitize_error_body(body: &[u8]) -> String {
+    let text = String::from_utf8_lossy(body);
+    let mut out: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(MAX_ERROR_BODY_CHARS)
+        .collect();
+    if text.chars().count() > MAX_ERROR_BODY_CHARS {
+        out.push('…');
+    }
+    out.trim().to_string()
 }
 
 // ─── Builder ─────────────────────────────────────────────────────────────────
@@ -404,3 +422,7 @@ const _: () = {
     const fn assert_send_sync<T: Send + Sync>() {}
     let _ = assert_send_sync::<Client>;
 };
+
+#[cfg(test)]
+#[path = "client_tests.rs"]
+mod tests;

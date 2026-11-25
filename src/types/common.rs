@@ -24,6 +24,69 @@ pub struct Labels {
     pub label: Vec<Label>,
 }
 
+// ─── SecretString ────────────────────────────────────────────────────────────
+
+/// A credential or one-time secret carried in a request or response body.
+///
+/// Serializes and deserializes as a plain JSON string, but `Debug` never prints
+/// the value, so logging a response or request cannot leak it. Read the value
+/// with [`expose_secret`](Self::expose_secret) (or `Deref`) only where needed.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(transparent)]
+pub struct SecretString(String);
+
+impl SecretString {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn expose_secret(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl fmt::Debug for SecretString {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SecretString([REDACTED])")
+    }
+}
+
+impl std::ops::Deref for SecretString {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<String> for SecretString {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+
+impl From<&str> for SecretString {
+    fn from(value: &str) -> Self {
+        Self(value.to_string())
+    }
+}
+
+impl PartialEq<str> for SecretString {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for SecretString {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
 // ─── YesNo ───────────────────────────────────────────────────────────────────
 
 /// Serde helper for fields that UpCloud encodes as the strings `"yes"` or `"no"`.

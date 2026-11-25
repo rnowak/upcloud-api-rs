@@ -49,7 +49,7 @@ pub struct CreatePartnerAccountRequest {
     /// Account username.
     pub username: String,
     /// Account password.
-    pub password: String,
+    pub password: crate::types::common::SecretString,
     /// First name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_name: Option<String>,

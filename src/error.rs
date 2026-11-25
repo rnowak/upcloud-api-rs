@@ -15,6 +15,19 @@ pub enum Error {
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
 
+    /// A success response body did not match the expected schema. Carries no
+    /// body content, so a malformed response holding a secret cannot leak it.
+    #[error("{0}")]
+    Decode(DecodeError),
+
+    /// An argument cannot be encoded as a request (e.g. an empty or dot path segment).
+    #[error("invalid argument: {0}")]
+    InvalidArgument(String),
+
+    /// A paginated listing could not be proven complete and consistent.
+    #[error("incomplete listing: {0}")]
+    Pagination(String),
+
     /// Failed to parse a URL.
     #[error("URL error: {0}")]
     Url(#[from] url::ParseError),
@@ -48,6 +61,47 @@ impl Error {
         self.status() == Some(409)
     }
 }
+
+/// Sanitized description of a response body that failed to decode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodeError {
+    /// HTTP status of the response.
+    pub status: u16,
+    /// `syntax`, `data` (schema mismatch), `eof` or `io`.
+    pub category: &'static str,
+    pub line: usize,
+    pub column: usize,
+}
+
+impl DecodeError {
+    pub(crate) fn from_json(status: u16, e: &serde_json::Error) -> Self {
+        use serde_json::error::Category;
+        let category = match e.classify() {
+            Category::Io => "io",
+            Category::Syntax => "syntax",
+            Category::Data => "data",
+            Category::Eof => "eof",
+        };
+        Self {
+            status,
+            category,
+            line: e.line(),
+            column: e.column(),
+        }
+    }
+}
+
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "malformed response body (HTTP {}): {} error at line {} column {}",
+            self.status, self.category, self.line, self.column
+        )
+    }
+}
+
+impl std::error::Error for DecodeError {}
 
 // ─── ErrorCode ─────────────────────────────────────────────────────────────────
 

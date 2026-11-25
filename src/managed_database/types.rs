@@ -372,7 +372,7 @@ pub struct User {
     pub user_type: UserType,
     /// User password.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub password: Option<String>,
+    pub password: Option<crate::types::common::SecretString>,
     /// Authentication method.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub authentication: Option<String>,
@@ -560,7 +560,7 @@ pub struct ModifyRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateUserRequest {
     pub username: String,
-    pub password: String,
+    pub password: crate::types::common::SecretString,
     /// Privilege level.
     #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
     pub user_type: Option<UserType>,
@@ -586,7 +586,7 @@ pub struct CreateUserRequest {
 pub struct ModifyUserRequest {
     /// New password.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub password: Option<String>,
+    pub password: Option<crate::types::common::SecretString>,
     /// Authentication method.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub authentication: Option<String>,
@@ -595,7 +595,7 @@ pub struct ModifyUserRequest {
 /// Request body for resetting a user password.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResetUserPasswordRequest {
-    pub password: String,
+    pub password: crate::types::common::SecretString,
 }
 
 /// Request body for creating a logical database.
