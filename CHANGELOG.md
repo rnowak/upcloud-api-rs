@@ -17,5 +17,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Strongly-typed request/response structs with serde
 - Async/await throughout (tokio)
 - TLS via rustls (no OpenSSL dependency)
-- `reqwest` re-exported for version compatibility
+- `reqwest` 0.13 re-exported for version compatibility
 - Comprehensive test suite (321 tests) using real UpCloud API doc fixtures

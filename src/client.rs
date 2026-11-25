@@ -390,7 +390,7 @@ impl ClientBuilder {
             Some(client) => client,
             None => reqwest::Client::builder()
                 .timeout(config.timeout)
-                .use_rustls_tls()
+                .tls_backend_rustls()
                 .build()
                 .map_err(Error::Http)?,
         };
