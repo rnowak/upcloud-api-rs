@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 
-use crate::client::Client;
+use crate::client::{Client, seg};
 use crate::error::Error;
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
@@ -119,7 +119,10 @@ impl<'a> StorageHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#get-storage-details)
     pub async fn get(&self, uuid: &str) -> Result<StorageDetails, Error> {
-        let resp: StorageResponse = self.client.get(&format!("/1.3/storage/{uuid}")).await?;
+        let resp: StorageResponse = self
+            .client
+            .get(&format!("/1.3/storage/{}", seg(uuid)?))
+            .await?;
         Ok(resp.storage)
     }
 
@@ -152,7 +155,10 @@ impl<'a> StorageHandler<'a> {
         }
         let resp: StorageResponse = self
             .client
-            .put(&format!("/1.3/storage/{uuid}"), &Body { storage: req })
+            .put(
+                &format!("/1.3/storage/{}", seg(uuid)?),
+                &Body { storage: req },
+            )
             .await?;
         Ok(resp.storage)
     }
@@ -163,7 +169,9 @@ impl<'a> StorageHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#delete-storage)
     pub async fn delete(&self, uuid: &str) -> Result<(), Error> {
-        self.client.delete(&format!("/1.3/storage/{uuid}")).await
+        self.client
+            .delete(&format!("/1.3/storage/{}", seg(uuid)?))
+            .await
     }
 
     /// Deletes a storage with a specific backup handling mode.
@@ -177,7 +185,11 @@ impl<'a> StorageHandler<'a> {
         backups: DeleteStorageBackupsMode,
     ) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/storage/{uuid}?backups={backups}"))
+            .delete(&format!(
+                "/1.3/storage/{}?backups={}",
+                seg(uuid)?,
+                seg(backups)?
+            ))
             .await
     }
 
@@ -194,7 +206,7 @@ impl<'a> StorageHandler<'a> {
         let resp: StorageResponse = self
             .client
             .post(
-                &format!("/1.3/storage/{uuid}/clone"),
+                &format!("/1.3/storage/{}/clone", seg(uuid)?),
                 &Body { storage: req },
             )
             .await?;
@@ -218,7 +230,7 @@ impl<'a> StorageHandler<'a> {
         let resp: StorageResponse = self
             .client
             .post(
-                &format!("/1.3/storage/{uuid}/templatize"),
+                &format!("/1.3/storage/{}/templatize", seg(uuid)?),
                 &Body { storage: req },
             )
             .await?;
@@ -242,7 +254,7 @@ impl<'a> StorageHandler<'a> {
         let resp: StorageResponse = self
             .client
             .post(
-                &format!("/1.3/storage/{uuid}/backup"),
+                &format!("/1.3/storage/{}/backup", seg(uuid)?),
                 &Body { storage: req },
             )
             .await?;
@@ -256,7 +268,7 @@ impl<'a> StorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#backups)
     pub async fn restore_backup(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .post_no_response_empty(&format!("/1.3/storage/{uuid}/restore"))
+            .post_no_response_empty(&format!("/1.3/storage/{}/restore", seg(uuid)?))
             .await
     }
 
@@ -267,7 +279,7 @@ impl<'a> StorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#add-storage-to-favorites)
     pub async fn add_to_favorites(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .post_no_response_empty(&format!("/1.3/storage/{uuid}/favorite"))
+            .post_no_response_empty(&format!("/1.3/storage/{}/favorite", seg(uuid)?))
             .await
     }
 
@@ -278,7 +290,7 @@ impl<'a> StorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#remove-storage-from-favorites)
     pub async fn remove_from_favorites(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/storage/{uuid}/favorite"))
+            .delete(&format!("/1.3/storage/{}/favorite", seg(uuid)?))
             .await
     }
 
@@ -299,7 +311,7 @@ impl<'a> StorageHandler<'a> {
         let resp: StorageImportResponse = self
             .client
             .post(
-                &format!("/1.3/storage/{uuid}/import"),
+                &format!("/1.3/storage/{}/import", seg(uuid)?),
                 &Body {
                     storage_import: req,
                 },
@@ -316,7 +328,7 @@ impl<'a> StorageHandler<'a> {
     pub async fn get_import_details(&self, uuid: &str) -> Result<ImportDetails, Error> {
         let resp: StorageImportResponse = self
             .client
-            .get(&format!("/1.3/storage/{uuid}/import"))
+            .get(&format!("/1.3/storage/{}/import", seg(uuid)?))
             .await?;
         Ok(resp.storage_import)
     }
@@ -328,7 +340,7 @@ impl<'a> StorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#cancel-import)
     pub async fn cancel_import(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/storage/{uuid}/import"))
+            .delete(&format!("/1.3/storage/{}/import", seg(uuid)?))
             .await
     }
 
@@ -340,7 +352,7 @@ impl<'a> StorageHandler<'a> {
     pub async fn resize_filesystem(&self, uuid: &str) -> Result<ResizeFilesystemBackup, Error> {
         let resp: ResizeBackupResponse = self
             .client
-            .post_empty(&format!("/1.3/storage/{uuid}/resize"))
+            .post_empty(&format!("/1.3/storage/{}/resize", seg(uuid)?))
             .await?;
         Ok(resp.storage)
     }

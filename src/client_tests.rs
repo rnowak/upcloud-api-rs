@@ -133,3 +133,45 @@ async fn secret_response_fields_are_redacted_in_debug() {
         Some("TOP-SECRET-VALUE")
     );
 }
+
+#[test]
+fn path_segments_are_percent_encoded() {
+    use crate::client::seg;
+    assert_eq!(seg("abc-123_x.y~z").unwrap(), "abc-123_x.y~z");
+    assert_eq!(seg("a/b?c#d%e f").unwrap(), "a%2Fb%3Fc%23d%25e%20f");
+    assert_eq!(seg("2a04:3540::1").unwrap(), "2a04:3540::1");
+    assert_eq!(seg("user@x").unwrap(), "user@x");
+    assert_eq!(seg("ä").unwrap(), "%C3%A4");
+    assert_eq!(seg(7u32).unwrap(), "7");
+    for bad in ["", ".", ".."] {
+        assert!(matches!(seg(bad), Err(Error::InvalidArgument(_))));
+    }
+}
+
+#[tokio::test]
+async fn names_cannot_escape_their_path_segment() {
+    let server = MockServer::start(vec![Canned::empty(204)]).await;
+    server
+        .client()
+        .object_storage()
+        .detach_user_policy("svc-1", "../x", "p/../../y?z")
+        .await
+        .unwrap();
+    assert_eq!(
+        server.targets(),
+        ["/1.3/object-storage-2/svc-1/users/..%2Fx/policies/p%2F..%2F..%2Fy%3Fz"]
+    );
+}
+
+#[tokio::test]
+async fn dot_segment_is_rejected_before_sending() {
+    let server = MockServer::start(vec![]).await;
+    let err = server
+        .client()
+        .object_storage()
+        .get_user("svc", "..")
+        .await
+        .unwrap_err();
+    assert!(matches!(err, Error::InvalidArgument(_)));
+    assert!(server.requests().is_empty());
+}

@@ -8,7 +8,7 @@ pub use types::*;
 
 use serde::{Deserialize, Serialize};
 
-use crate::client::Client;
+use crate::client::{Client, seg};
 use crate::error::Error;
 
 // ─── Response wrappers ────────────────────────────────────────────────────────
@@ -70,7 +70,7 @@ impl<'a> AccountHandler<'a> {
     pub async fn get_details(&self, username: &str) -> Result<Account, Error> {
         let resp: AccountResponse = self
             .client
-            .get(&format!("/1.3/account/details/{username}"))
+            .get(&format!("/1.3/account/details/{}", seg(username)?))
             .await?;
         Ok(resp.account)
     }
@@ -92,7 +92,7 @@ impl<'a> AccountHandler<'a> {
         let resp: AccountResponse = self
             .client
             .put(
-                &format!("/1.3/account/details/{username}"),
+                &format!("/1.3/account/details/{}", seg(username)?),
                 &Body { account: req },
             )
             .await?;
@@ -133,7 +133,7 @@ impl<'a> AccountHandler<'a> {
         let resp: AccountResponse = self
             .client
             .patch(
-                &format!("/1.3/account/sub/{username}"),
+                &format!("/1.3/account/sub/{}", seg(username)?),
                 &Body { account: req },
             )
             .await?;
@@ -147,7 +147,7 @@ impl<'a> AccountHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/3-accounts/#delete-subaccount)
     pub async fn delete_subaccount(&self, username: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/account/sub/{username}"))
+            .delete(&format!("/1.3/account/sub/{}", seg(username)?))
             .await
     }
 
@@ -182,7 +182,9 @@ impl<'a> AccountHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/24-api-tokens/#get-token-details)
     pub async fn get_token(&self, id: &str) -> Result<ApiToken, Error> {
-        self.client.get(&format!("/1.3/account/tokens/{id}")).await
+        self.client
+            .get(&format!("/1.3/account/tokens/{}", seg(id)?))
+            .await
     }
 
     /// Deletes an API token.
@@ -192,7 +194,7 @@ impl<'a> AccountHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/24-api-tokens/#delete-token)
     pub async fn delete_token(&self, id: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/account/tokens/{id}"))
+            .delete(&format!("/1.3/account/tokens/{}", seg(id)?))
             .await
     }
 
@@ -208,7 +210,7 @@ impl<'a> AccountHandler<'a> {
         year_month: &str,
         params: Option<&BillingSummaryParams>,
     ) -> Result<BillingSummaryResponse, Error> {
-        let mut url = format!("/1.3/account/billing/summary/{year_month}");
+        let mut url = format!("/1.3/account/billing/summary/{}", seg(year_month)?);
         if let Some(p) = params {
             let qs = p.to_query_string();
             if !qs.is_empty() {

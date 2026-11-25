@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 
 use self::firewall::{CreateRuleRequest, Rule};
-use crate::client::Client;
+use crate::client::{Client, seg};
 use crate::error::Error;
 
 /// Handler for server operations.
@@ -54,7 +54,10 @@ impl<'a> ServerHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/8-servers/#get-server-details)
     pub async fn get(&self, uuid: &str) -> Result<ServerDetails, Error> {
-        let resp: ServerResponse = self.client.get(&format!("/1.3/server/{uuid}")).await?;
+        let resp: ServerResponse = self
+            .client
+            .get(&format!("/1.3/server/{}", seg(uuid)?))
+            .await?;
         Ok(resp.server)
     }
 
@@ -87,7 +90,10 @@ impl<'a> ServerHandler<'a> {
         }
         let resp: ServerResponse = self
             .client
-            .put(&format!("/1.3/server/{uuid}"), &Body { server: req })
+            .put(
+                &format!("/1.3/server/{}", seg(uuid)?),
+                &Body { server: req },
+            )
             .await?;
         Ok(resp.server)
     }
@@ -98,7 +104,9 @@ impl<'a> ServerHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/8-servers/#delete-server)
     pub async fn delete(&self, uuid: &str) -> Result<(), Error> {
-        self.client.delete(&format!("/1.3/server/{uuid}")).await
+        self.client
+            .delete(&format!("/1.3/server/{}", seg(uuid)?))
+            .await
     }
 
     /// Deletes a server and its attached storage devices.
@@ -113,7 +121,10 @@ impl<'a> ServerHandler<'a> {
     ) -> Result<(), Error> {
         let req = self
             .client
-            .request(reqwest::Method::DELETE, &format!("/1.3/server/{uuid}"))
+            .request(
+                reqwest::Method::DELETE,
+                &format!("/1.3/server/{}", seg(uuid)?),
+            )
             .query(&[("storages", "1"), ("backups", &backups.to_string())]);
         self.client.send_empty(req).await
     }
@@ -132,7 +143,10 @@ impl<'a> ServerHandler<'a> {
         }
         let resp: ServerResponse = self
             .client
-            .post(&format!("/1.3/server/{uuid}/start"), &Body { server: req })
+            .post(
+                &format!("/1.3/server/{}/start", seg(uuid)?),
+                &Body { server: req },
+            )
             .await?;
         Ok(resp.server)
     }
@@ -149,7 +163,7 @@ impl<'a> ServerHandler<'a> {
     ) -> Result<ServerDetails, Error> {
         let resp: ServerResponse = self
             .client
-            .post(&format!("/1.3/server/{uuid}/relocate"), req)
+            .post(&format!("/1.3/server/{}/relocate", seg(uuid)?), req)
             .await?;
         Ok(resp.server)
     }
@@ -167,7 +181,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{uuid}/stop"),
+                &format!("/1.3/server/{}/stop", seg(uuid)?),
                 &Body { stop_server: req },
             )
             .await?;
@@ -187,7 +201,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{uuid}/restart"),
+                &format!("/1.3/server/{}/restart", seg(uuid)?),
                 &Body {
                     restart_server: req,
                 },
@@ -203,7 +217,7 @@ impl<'a> ServerHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/8-servers/#cancel-server-operation)
     pub async fn cancel_operation(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .post_no_response_empty(&format!("/1.3/server/{uuid}/cancel"))
+            .post_no_response_empty(&format!("/1.3/server/{}/cancel", seg(uuid)?))
             .await
     }
 
@@ -220,7 +234,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{uuid}/rebuild"),
+                &format!("/1.3/server/{}/rebuild", seg(uuid)?),
                 &Body {
                     server_rebuild: req,
                 },
@@ -248,7 +262,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{server_uuid}/storage/attach"),
+                &format!("/1.3/server/{}/storage/attach", seg(server_uuid)?),
                 &Body {
                     storage_device: req,
                 },
@@ -274,7 +288,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{server_uuid}/storage/detach"),
+                &format!("/1.3/server/{}/storage/detach", seg(server_uuid)?),
                 &Body {
                     storage_device: req,
                 },
@@ -300,7 +314,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerResponse = self
             .client
             .post(
-                &format!("/1.3/server/{server_uuid}/cdrom/load"),
+                &format!("/1.3/server/{}/cdrom/load", seg(server_uuid)?),
                 &Body {
                     storage_device: req,
                 },
@@ -317,7 +331,7 @@ impl<'a> ServerHandler<'a> {
     pub async fn eject_cdrom(&self, server_uuid: &str) -> Result<ServerDetails, Error> {
         let resp: ServerResponse = self
             .client
-            .post_empty(&format!("/1.3/server/{server_uuid}/cdrom/eject"))
+            .post_empty(&format!("/1.3/server/{}/cdrom/eject", seg(server_uuid)?))
             .await?;
         Ok(resp.server)
     }
@@ -331,7 +345,7 @@ impl<'a> ServerHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/8-servers/#get-server-gpus)
     pub async fn list_gpus(&self, server_uuid: &str) -> Result<Vec<GpuInfo>, Error> {
         self.client
-            .get(&format!("/1.3/server/{server_uuid}/gpus"))
+            .get(&format!("/1.3/server/{}/gpus", seg(server_uuid)?))
             .await
     }
 
@@ -352,7 +366,7 @@ impl<'a> ServerHandler<'a> {
     pub async fn list_firewall_rules(&self, server_uuid: &str) -> Result<Vec<Rule>, Error> {
         let resp: FirewallRuleListResponse = self
             .client
-            .get(&format!("/1.3/server/{server_uuid}/firewall_rule"))
+            .get(&format!("/1.3/server/{}/firewall_rule", seg(server_uuid)?))
             .await?;
         Ok(resp.firewall_rules.firewall_rule)
     }
@@ -374,7 +388,7 @@ impl<'a> ServerHandler<'a> {
         let resp: FirewallRuleResponse = self
             .client
             .post(
-                &format!("/1.3/server/{server_uuid}/firewall_rule"),
+                &format!("/1.3/server/{}/firewall_rule", seg(server_uuid)?),
                 &Body { firewall_rule: req },
             )
             .await?;
@@ -390,7 +404,9 @@ impl<'a> ServerHandler<'a> {
         let resp: FirewallRuleResponse = self
             .client
             .get(&format!(
-                "/1.3/server/{server_uuid}/firewall_rule/{position}"
+                "/1.3/server/{}/firewall_rule/{}",
+                seg(server_uuid)?,
+                seg(position)?
             ))
             .await?;
         Ok(resp.firewall_rule)
@@ -408,7 +424,9 @@ impl<'a> ServerHandler<'a> {
     ) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/server/{server_uuid}/firewall_rule/{position}"
+                "/1.3/server/{}/firewall_rule/{}",
+                seg(server_uuid)?,
+                seg(position)?
             ))
             .await
     }
@@ -434,7 +452,7 @@ impl<'a> ServerHandler<'a> {
         let resp: FirewallRuleListResponse = self
             .client
             .put(
-                &format!("/1.3/server/{server_uuid}/firewall_rule"),
+                &format!("/1.3/server/{}/firewall_rule", seg(server_uuid)?),
                 &Body {
                     firewall_rules: Inner {
                         firewall_rule: rules,
@@ -465,7 +483,7 @@ impl<'a> ServerHandler<'a> {
     pub async fn get_group(&self, uuid: &str) -> Result<Group, Error> {
         let resp: ServerGroupResponse = self
             .client
-            .get(&format!("/1.3/server-group/{uuid}"))
+            .get(&format!("/1.3/server-group/{}", seg(uuid)?))
             .await?;
         Ok(resp.server_group)
     }
@@ -500,7 +518,7 @@ impl<'a> ServerHandler<'a> {
         let resp: ServerGroupResponse = self
             .client
             .put(
-                &format!("/1.3/server-group/{uuid}"),
+                &format!("/1.3/server-group/{}", seg(uuid)?),
                 &Body { server_group: req },
             )
             .await?;
@@ -514,7 +532,7 @@ impl<'a> ServerHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/8-servers/#delete-server-group)
     pub async fn delete_group(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/server-group/{uuid}"))
+            .delete(&format!("/1.3/server-group/{}", seg(uuid)?))
             .await
     }
 

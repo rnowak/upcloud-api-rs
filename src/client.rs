@@ -260,6 +260,33 @@ impl Client {
     }
 }
 
+// ─── Path encoding ────────────────────────────────────────────────────────────
+
+/// Percent-encodes one URL path segment.
+///
+/// Keeps RFC 3986 unreserved characters plus `:` and `@` (valid in a path
+/// segment, e.g. IPv6 addresses) and encodes everything else, so `/`, `?`,
+/// `#`, `%` and spaces in names can never change the request target. Empty
+/// and dot segments are rejected because they would be normalized away.
+pub(crate) fn seg(value: impl std::fmt::Display) -> Result<String, Error> {
+    let value = value.to_string();
+    if value.is_empty() || value == "." || value == ".." {
+        return Err(Error::InvalidArgument(format!(
+            "path segment must not be empty, \".\" or \"..\" (got {value:?})"
+        )));
+    }
+    let mut out = String::with_capacity(value.len());
+    for b in value.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b':' | b'@' => {
+                out.push(b as char)
+            }
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    Ok(out)
+}
+
 // ─── Response parsing ─────────────────────────────────────────────────────────
 
 async fn parse_response<T: DeserializeOwned>(resp: Response) -> Result<T, Error> {

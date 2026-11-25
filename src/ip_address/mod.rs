@@ -5,7 +5,7 @@ pub use types::*;
 
 use serde::{Deserialize, Serialize};
 
-use crate::client::Client;
+use crate::client::{Client, seg};
 use crate::error::Error;
 
 // ─── Response wrappers ────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ impl<'a> IpAddressHandler<'a> {
     pub async fn get(&self, address: &str) -> Result<IpAddress, Error> {
         let resp: IpAddressResponse = self
             .client
-            .get(&format!("/1.3/ip_address/{address}"))
+            .get(&format!("/1.3/ip_address/{}", seg(address)?))
             .await?;
         Ok(resp.ip_address)
     }
@@ -90,7 +90,7 @@ impl<'a> IpAddressHandler<'a> {
         let resp: IpAddressResponse = self
             .client
             .patch(
-                &format!("/1.3/ip_address/{address}"),
+                &format!("/1.3/ip_address/{}", seg(address)?),
                 &Body { ip_address: req },
             )
             .await?;
@@ -104,7 +104,7 @@ impl<'a> IpAddressHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/10-ip-addresses/#release-ip-address)
     pub async fn release(&self, address: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/ip_address/{address}"))
+            .delete(&format!("/1.3/ip_address/{}", seg(address)?))
             .await
     }
 }

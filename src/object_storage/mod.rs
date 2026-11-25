@@ -8,7 +8,7 @@ pub use types::*;
 
 use serde::Serialize;
 
-use crate::client::Client;
+use crate::client::{Client, seg};
 use crate::error::Error;
 use crate::types::common::PageParams;
 
@@ -40,7 +40,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn get_region(&self, name: &str) -> Result<Region, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/regions/{name}"))
+            .get(&format!("/1.3/object-storage-2/regions/{}", seg(name)?))
             .await
     }
 
@@ -64,7 +64,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#get-service-details)
     pub async fn get(&self, uuid: &str) -> Result<Service, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}"))
+            .get(&format!("/1.3/object-storage-2/{}", seg(uuid)?))
             .await
     }
 
@@ -84,7 +84,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#modify-service)
     pub async fn modify(&self, uuid: &str, req: ModifyRequest) -> Result<Service, Error> {
         self.client
-            .patch(&format!("/1.3/object-storage-2/{uuid}"), &req)
+            .patch(&format!("/1.3/object-storage-2/{}", seg(uuid)?), &req)
             .await
     }
 
@@ -95,7 +95,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#modify-service)
     pub async fn replace(&self, uuid: &str, req: ReplaceRequest) -> Result<Service, Error> {
         self.client
-            .put(&format!("/1.3/object-storage-2/{uuid}"), &req)
+            .put(&format!("/1.3/object-storage-2/{}", seg(uuid)?), &req)
             .await
     }
 
@@ -106,7 +106,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#delete-service)
     pub async fn delete(&self, uuid: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/object-storage-2/{uuid}"))
+            .delete(&format!("/1.3/object-storage-2/{}", seg(uuid)?))
             .await
     }
 
@@ -119,7 +119,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#delete-service)
     pub async fn delete_with_force(&self, uuid: &str, force: bool) -> Result<(), Error> {
         if force {
-            let path = format!("/1.3/object-storage-2/{uuid}?force=true");
+            let path = format!("/1.3/object-storage-2/{}?force=true", seg(uuid)?);
             self.client.delete(&path).await
         } else {
             self.delete(uuid).await
@@ -133,7 +133,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn get_metrics(&self, uuid: &str) -> Result<Metrics, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/stats"))
+            .get(&format!("/1.3/object-storage-2/{}/stats", seg(uuid)?))
             .await
     }
 
@@ -146,7 +146,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-user)
     pub async fn list_users(&self, uuid: &str) -> Result<Vec<User>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/users"))
+            .get(&format!("/1.3/object-storage-2/{}/users", seg(uuid)?))
             .await
     }
 
@@ -157,7 +157,11 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-user)
     pub async fn get_user(&self, uuid: &str, username: &str) -> Result<User, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/users/{username}"))
+            .get(&format!(
+                "/1.3/object-storage-2/{}/users/{}",
+                seg(uuid)?,
+                seg(username)?
+            ))
             .await
     }
 
@@ -168,7 +172,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-user)
     pub async fn create_user(&self, uuid: &str, req: CreateUserRequest) -> Result<User, Error> {
         self.client
-            .post(&format!("/1.3/object-storage-2/{uuid}/users"), &req)
+            .post(&format!("/1.3/object-storage-2/{}/users", seg(uuid)?), &req)
             .await
     }
 
@@ -179,7 +183,11 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#delete-user)
     pub async fn delete_user(&self, uuid: &str, username: &str) -> Result<(), Error> {
         self.client
-            .delete(&format!("/1.3/object-storage-2/{uuid}/users/{username}"))
+            .delete(&format!(
+                "/1.3/object-storage-2/{}/users/{}",
+                seg(uuid)?,
+                seg(username)?
+            ))
             .await
     }
 
@@ -197,7 +205,9 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<Vec<UserAccessKey>, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/access-keys"
+                "/1.3/object-storage-2/{}/users/{}/access-keys",
+                seg(uuid)?,
+                seg(username)?
             ))
             .await
     }
@@ -214,7 +224,9 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<UserAccessKey, Error> {
         self.client
             .post_empty(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/access-keys"
+                "/1.3/object-storage-2/{}/users/{}/access-keys",
+                seg(uuid)?,
+                seg(username)?
             ))
             .await
     }
@@ -232,7 +244,10 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/access-keys/{access_key_id}"
+                "/1.3/object-storage-2/{}/users/{}/access-keys/{}",
+                seg(uuid)?,
+                seg(username)?,
+                seg(access_key_id)?
             ))
             .await
     }
@@ -246,7 +261,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-policy)
     pub async fn list_policies(&self, uuid: &str) -> Result<Vec<Policy>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/policies"))
+            .get(&format!("/1.3/object-storage-2/{}/policies", seg(uuid)?))
             .await
     }
 
@@ -261,7 +276,10 @@ impl<'a> ObjectStorageHandler<'a> {
         req: CreatePolicyRequest,
     ) -> Result<Policy, Error> {
         self.client
-            .post(&format!("/1.3/object-storage-2/{uuid}/policies"), &req)
+            .post(
+                &format!("/1.3/object-storage-2/{}/policies", seg(uuid)?),
+                &req,
+            )
             .await
     }
 
@@ -273,7 +291,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn get_policy(&self, uuid: &str, policy_name: &str) -> Result<Policy, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/policies/{policy_name}"
+                "/1.3/object-storage-2/{}/policies/{}",
+                seg(uuid)?,
+                seg(policy_name)?
             ))
             .await
     }
@@ -286,7 +306,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn delete_policy(&self, uuid: &str, policy_name: &str) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/policies/{policy_name}"
+                "/1.3/object-storage-2/{}/policies/{}",
+                seg(uuid)?,
+                seg(policy_name)?
             ))
             .await
     }
@@ -303,7 +325,9 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<Vec<Policy>, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/policies"
+                "/1.3/object-storage-2/{}/users/{}/policies",
+                seg(uuid)?,
+                seg(username)?
             ))
             .await
     }
@@ -325,7 +349,11 @@ impl<'a> ObjectStorageHandler<'a> {
         }
         self.client
             .post_no_response(
-                &format!("/1.3/object-storage-2/{uuid}/users/{username}/policies"),
+                &format!(
+                    "/1.3/object-storage-2/{}/users/{}/policies",
+                    seg(uuid)?,
+                    seg(username)?
+                ),
                 &Body {
                     name: policy_name.to_string(),
                 },
@@ -346,7 +374,10 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/policies/{policy_name}"
+                "/1.3/object-storage-2/{}/users/{}/policies/{}",
+                seg(uuid)?,
+                seg(username)?,
+                seg(policy_name)?
             ))
             .await
     }
@@ -360,7 +391,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-bucket)
     pub async fn list_buckets(&self, uuid: &str) -> Result<Vec<Bucket>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/buckets"))
+            .get(&format!("/1.3/object-storage-2/{}/buckets", seg(uuid)?))
             .await
     }
 
@@ -371,7 +402,10 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#create-bucket)
     pub async fn list_bucket_cors(&self, uuid: &str) -> Result<serde_json::Value, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/buckets/cors"))
+            .get(&format!(
+                "/1.3/object-storage-2/{}/buckets/cors",
+                seg(uuid)?
+            ))
             .await
     }
 
@@ -384,7 +418,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn list_networks(&self, uuid: &str) -> Result<Vec<Network>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/networks"))
+            .get(&format!("/1.3/object-storage-2/{}/networks", seg(uuid)?))
             .await
     }
 
@@ -395,7 +429,10 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn create_network(&self, uuid: &str, req: NetworkInput) -> Result<Network, Error> {
         self.client
-            .post(&format!("/1.3/object-storage-2/{uuid}/networks"), &req)
+            .post(
+                &format!("/1.3/object-storage-2/{}/networks", seg(uuid)?),
+                &req,
+            )
             .await
     }
 
@@ -407,7 +444,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn get_network(&self, uuid: &str, network_name: &str) -> Result<Network, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/networks/{network_name}"
+                "/1.3/object-storage-2/{}/networks/{}",
+                seg(uuid)?,
+                seg(network_name)?
             ))
             .await
     }
@@ -420,7 +459,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn delete_network(&self, uuid: &str, network_name: &str) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/networks/{network_name}"
+                "/1.3/object-storage-2/{}/networks/{}",
+                seg(uuid)?,
+                seg(network_name)?
             ))
             .await
     }
@@ -434,7 +475,7 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn get_usage(&self, uuid: &str) -> Result<Usage, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/metrics"))
+            .get(&format!("/1.3/object-storage-2/{}/metrics", seg(uuid)?))
             .await
     }
 
@@ -445,7 +486,10 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/)
     pub async fn list_bucket_metrics(&self, uuid: &str) -> Result<Vec<BucketMetrics>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/bucket-metrics"))
+            .get(&format!(
+                "/1.3/object-storage-2/{}/bucket-metrics",
+                seg(uuid)?
+            ))
             .await
     }
 
@@ -458,7 +502,10 @@ impl<'a> ObjectStorageHandler<'a> {
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/21-managed-object-storage/#list-custom-domains)
     pub async fn list_custom_domains(&self, uuid: &str) -> Result<Vec<CustomDomain>, Error> {
         self.client
-            .get(&format!("/1.3/object-storage-2/{uuid}/custom-domains"))
+            .get(&format!(
+                "/1.3/object-storage-2/{}/custom-domains",
+                seg(uuid)?
+            ))
             .await
     }
 
@@ -474,7 +521,9 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<CustomDomain, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/custom-domains/{domain_name}"
+                "/1.3/object-storage-2/{}/custom-domains/{}",
+                seg(uuid)?,
+                seg(domain_name)?
             ))
             .await
     }
@@ -491,7 +540,7 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<CustomDomain, Error> {
         self.client
             .post(
-                &format!("/1.3/object-storage-2/{uuid}/custom-domains"),
+                &format!("/1.3/object-storage-2/{}/custom-domains", seg(uuid)?),
                 &req,
             )
             .await
@@ -510,7 +559,11 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<CustomDomain, Error> {
         self.client
             .patch(
-                &format!("/1.3/object-storage-2/{uuid}/custom-domains/{domain_name}"),
+                &format!(
+                    "/1.3/object-storage-2/{}/custom-domains/{}",
+                    seg(uuid)?,
+                    seg(domain_name)?
+                ),
                 &req,
             )
             .await
@@ -524,7 +577,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn delete_custom_domain(&self, uuid: &str, domain_name: &str) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/custom-domains/{domain_name}"
+                "/1.3/object-storage-2/{}/custom-domains/{}",
+                seg(uuid)?,
+                seg(domain_name)?
             ))
             .await
     }
@@ -542,7 +597,10 @@ impl<'a> ObjectStorageHandler<'a> {
         req: CreateBucketRequest,
     ) -> Result<Bucket, Error> {
         self.client
-            .post(&format!("/1.3/object-storage-2/{uuid}/buckets"), &req)
+            .post(
+                &format!("/1.3/object-storage-2/{}/buckets", seg(uuid)?),
+                &req,
+            )
             .await
     }
 
@@ -554,7 +612,9 @@ impl<'a> ObjectStorageHandler<'a> {
     pub async fn delete_bucket(&self, uuid: &str, bucket_name: &str) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/buckets/{bucket_name}"
+                "/1.3/object-storage-2/{}/buckets/{}",
+                seg(uuid)?,
+                seg(bucket_name)?
             ))
             .await
     }
@@ -573,7 +633,9 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<Vec<PolicyVersion>, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/policies/{policy_name}/versions"
+                "/1.3/object-storage-2/{}/policies/{}/versions",
+                seg(uuid)?,
+                seg(policy_name)?
             ))
             .await
     }
@@ -591,7 +653,10 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<PolicyVersion, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/policies/{policy_name}/versions/{version_id}"
+                "/1.3/object-storage-2/{}/policies/{}/versions/{}",
+                seg(uuid)?,
+                seg(policy_name)?,
+                seg(version_id)?
             ))
             .await
     }
@@ -609,7 +674,11 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<PolicyVersion, Error> {
         self.client
             .post(
-                &format!("/1.3/object-storage-2/{uuid}/policies/{policy_name}/versions"),
+                &format!(
+                    "/1.3/object-storage-2/{}/policies/{}/versions",
+                    seg(uuid)?,
+                    seg(policy_name)?
+                ),
                 &req,
             )
             .await
@@ -628,7 +697,10 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<(), Error> {
         self.client
             .delete(&format!(
-                "/1.3/object-storage-2/{uuid}/policies/{policy_name}/versions/{version_id}"
+                "/1.3/object-storage-2/{}/policies/{}/versions/{}",
+                seg(uuid)?,
+                seg(policy_name)?,
+                seg(version_id)?
             ))
             .await
     }
@@ -648,7 +720,10 @@ impl<'a> ObjectStorageHandler<'a> {
     ) -> Result<UserAccessKey, Error> {
         self.client
             .get(&format!(
-                "/1.3/object-storage-2/{uuid}/users/{username}/access-keys/{access_key_id}"
+                "/1.3/object-storage-2/{}/users/{}/access-keys/{}",
+                seg(uuid)?,
+                seg(username)?,
+                seg(access_key_id)?
             ))
             .await
     }
@@ -668,7 +743,10 @@ impl<'a> ObjectStorageHandler<'a> {
         self.client
             .patch(
                 &format!(
-                    "/1.3/object-storage-2/{uuid}/users/{username}/access-keys/{access_key_id}"
+                    "/1.3/object-storage-2/{}/users/{}/access-keys/{}",
+                    seg(uuid)?,
+                    seg(username)?,
+                    seg(access_key_id)?
                 ),
                 &req,
             )
