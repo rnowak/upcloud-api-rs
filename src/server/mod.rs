@@ -31,7 +31,8 @@ impl<'a> ServerHandler<'a> {
 
     /// Returns a list of all servers, optionally filtered, ordered, and paginated.
     ///
-    /// Pass `ListParams::default()` to list all servers without filtering.
+    /// Returns one page (API default limit 25); use [`list_all`](Self::list_all)
+    /// for a complete listing.
     ///
     /// `GET /1.3/server`
     ///
@@ -46,6 +47,28 @@ impl<'a> ServerHandler<'a> {
                 .await?
         };
         Ok(resp.servers.server)
+    }
+
+    /// Lists every server matching `params`, paging with `limit` 100.
+    ///
+    /// `params` must not set `limit`/`offset`. The API defaults to 25 results
+    /// per request, so use this (not [`list`](Self::list)) for inventories.
+    /// See [`crate::pagination::collect_pages`] for completeness semantics.
+    pub async fn list_all(&self, params: &ListParams) -> Result<Vec<Server>, Error> {
+        if params.has_paging() {
+            return Err(Error::InvalidArgument(
+                "list_all sets limit and offset itself".into(),
+            ));
+        }
+        crate::pagination::collect_pages(
+            100,
+            |s: &Server| s.uuid.clone(),
+            |limit, offset| {
+                let params = params.clone().limit(limit).offset(offset);
+                async move { self.list(&params).await }
+            },
+        )
+        .await
     }
 
     /// Returns details for a specific server.

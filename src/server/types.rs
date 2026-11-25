@@ -1097,6 +1097,10 @@ impl ListParams {
     }
 
     /// Encode as query parameter key-value pairs suitable for `reqwest::RequestBuilder::query`.
+    pub(crate) fn has_paging(&self) -> bool {
+        self.limit.is_some() || self.offset.is_some()
+    }
+
     pub(crate) fn to_query_pairs(&self) -> Vec<(&str, String)> {
         let mut pairs = Vec::new();
 

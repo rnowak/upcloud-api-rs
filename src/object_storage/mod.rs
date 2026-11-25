@@ -57,6 +57,17 @@ impl<'a> ObjectStorageHandler<'a> {
             .await
     }
 
+    /// Lists every managed object storage service, paging with `limit` 100.
+    /// See [`crate::pagination::collect_pages`] for completeness semantics.
+    pub async fn list_all(&self) -> Result<Vec<Service>, Error> {
+        crate::pagination::collect_pages(
+            100,
+            |s: &Service| s.uuid.clone(),
+            |limit, offset| self.list(PageParams::new().limit(limit).offset(offset)),
+        )
+        .await
+    }
+
     /// Returns details for a specific managed object storage service.
     ///
     /// `GET /1.3/object-storage-2/{uuid}`
@@ -393,6 +404,33 @@ impl<'a> ObjectStorageHandler<'a> {
         self.client
             .get(&format!("/1.3/object-storage-2/{}/buckets", seg(uuid)?))
             .await
+    }
+
+    /// Returns one page of buckets.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/buckets?limit=&offset=`
+    pub async fn list_buckets_page(
+        &self,
+        uuid: &str,
+        params: PageParams,
+    ) -> Result<Vec<Bucket>, Error> {
+        self.client
+            .get_with_query(
+                &format!("/1.3/object-storage-2/{}/buckets", seg(uuid)?),
+                &params,
+            )
+            .await
+    }
+
+    /// Lists every bucket of a service, paging with `limit` 100.
+    /// See [`crate::pagination::collect_pages`] for completeness semantics.
+    pub async fn list_all_buckets(&self, uuid: &str) -> Result<Vec<Bucket>, Error> {
+        crate::pagination::collect_pages(
+            100,
+            |b: &Bucket| b.name.clone(),
+            |limit, offset| self.list_buckets_page(uuid, PageParams::new().limit(limit).offset(offset)),
+        )
+        .await
     }
 
     /// Returns CORS configurations for buckets.

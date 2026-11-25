@@ -30,7 +30,8 @@ impl<'a> StorageHandler<'a> {
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/9-storages/#list-storages)
     ///
-    /// Pass `ListParams::default()` to list all storages without filtering.
+    /// Returns one page (API default limit 25); use [`list_all`](Self::list_all)
+    /// for a complete listing.
     pub async fn list(&self, params: &ListParams) -> Result<Vec<Storage>, Error> {
         let pairs = params.to_query_pairs();
         let resp: StorageListResponse = if pairs.is_empty() {
@@ -41,6 +42,26 @@ impl<'a> StorageHandler<'a> {
                 .await?
         };
         Ok(resp.storages.storage)
+    }
+
+    /// Lists every storage matching `params`, paging with `limit` 100 (the API
+    /// maximum; the default is 25). `params` must not set `limit`/`offset`.
+    /// See [`crate::pagination::collect_pages`] for completeness semantics.
+    pub async fn list_all(&self, params: &ListParams) -> Result<Vec<Storage>, Error> {
+        if params.has_paging() {
+            return Err(Error::InvalidArgument(
+                "list_all sets limit and offset itself".into(),
+            ));
+        }
+        crate::pagination::collect_pages(
+            100,
+            |s: &Storage| s.uuid.clone(),
+            |limit, offset| {
+                let params = params.clone().limit(limit).offset(offset);
+                async move { self.list(&params).await }
+            },
+        )
+        .await
     }
 
     /// Returns a list of public storages (templates, CDROMs).

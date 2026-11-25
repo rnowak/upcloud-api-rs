@@ -436,6 +436,8 @@ impl std::fmt::Display for DeleteStorageBackupsMode {
 #[derive(Debug, Clone, Default)]
 pub struct ListParams {
     labels: Vec<String>,
+    limit: Option<u32>,
+    offset: Option<u32>,
 }
 
 impl ListParams {
@@ -450,13 +452,37 @@ impl ListParams {
         self
     }
 
-    /// Returns `true` if no filters are set.
+    /// Maximum number of results to return (API default 25, maximum 100).
+    pub fn limit(mut self, limit: u32) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// Number of results to skip.
+    pub fn offset(mut self, offset: u32) -> Self {
+        self.offset = Some(offset);
+        self
+    }
+
+    /// Returns `true` if no filters or pagination are set.
     pub fn is_empty(&self) -> bool {
-        self.labels.is_empty()
+        self.labels.is_empty() && self.limit.is_none() && self.offset.is_none()
     }
 
     /// Encode as query parameter key-value pairs.
+    pub(crate) fn has_paging(&self) -> bool {
+        self.limit.is_some() || self.offset.is_some()
+    }
+
     pub(crate) fn to_query_pairs(&self) -> Vec<(&str, String)> {
-        self.labels.iter().map(|l| ("label", l.clone())).collect()
+        let mut pairs: Vec<(&str, String)> =
+            self.labels.iter().map(|l| ("label", l.clone())).collect();
+        if let Some(limit) = self.limit {
+            pairs.push(("limit", limit.to_string()));
+        }
+        if let Some(offset) = self.offset {
+            pairs.push(("offset", offset.to_string()));
+        }
+        pairs
     }
 }
