@@ -184,6 +184,94 @@ pub struct User {
     /// Attached IAM policies.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub policies: Option<Vec<UserPolicy>>,
+    /// IAM tags. `None` when the response omits them (not the same as no tags).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<IamTag>>,
+    /// Policy name set as the permissions boundary.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissions_boundary: Option<String>,
+}
+
+/// An IAM tag on a managed object storage user or role.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IamTag {
+    pub key: String,
+    pub value: String,
+}
+
+impl IamTag {
+    pub fn new(key: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            value: value.into(),
+        }
+    }
+}
+
+/// A managed object storage IAM role.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Role {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arn: Option<String>,
+    /// ISO 8601 creation timestamp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assume_role_policy_document: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_session_duration: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissions_boundary: Option<String>,
+    /// Attached managed policies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policies: Option<Vec<UserPolicy>>,
+    /// Inline policies (names only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inline_policies: Option<Vec<InlinePolicyName>>,
+    /// IAM tags. `None` when the response omits them (not the same as no tags).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<IamTag>>,
+}
+
+/// Name of an inline policy embedded in a role.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InlinePolicyName {
+    pub name: String,
+}
+
+/// Request to create a managed object storage IAM role.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CreateRoleRequest {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assume_role_policy_document: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_session_duration: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissions_boundary: Option<String>,
+    /// Tags set atomically with creation (API maximum 50).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<IamTag>>,
+}
+
+/// A managed object storage IAM group. Groups carry no tags.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Group {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arn: Option<String>,
+    /// ISO 8601 creation timestamp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
 }
 
 /// An IAM policy attached to a user.
@@ -260,6 +348,9 @@ pub struct Bucket {
     /// ISO 8601 creation timestamp.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
+    /// Whether the bucket is being deleted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<bool>,
 }
 
 /// A custom domain mapping for object storage.

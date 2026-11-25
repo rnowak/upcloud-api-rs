@@ -1408,3 +1408,106 @@ fn deserialize_modify_custom_domain_request_with_type() {
     assert_eq!(req.domain_name.as_deref(), Some("cdn2.example.com"));
     assert_eq!(req.domain_type.as_deref(), Some("private"));
 }
+
+mod iam {
+    use super::super::*;
+    use crate::test_support::{Canned, MockServer};
+
+    #[test]
+    fn omitted_tags_differ_from_empty_tags() {
+        let omitted: User = serde_json::from_str(r#"{"username":"u"}"#).unwrap();
+        let empty: User = serde_json::from_str(r#"{"username":"u","tags":[]}"#).unwrap();
+        assert!(omitted.tags.is_none());
+        assert_eq!(empty.tags, Some(vec![]));
+        let role: Role = serde_json::from_str(r#"{"name":"r"}"#).unwrap();
+        assert!(role.tags.is_none());
+    }
+
+    #[tokio::test]
+    async fn user_tags_round_trip_with_encoded_paths() {
+        let server = MockServer::start(vec![
+            Canned::json(200, r#"[{"key":"managed-by","value":"HQ"}]"#),
+            Canned::json(200, "[]"),
+            Canned::empty(204),
+        ])
+        .await;
+        let mos = server.client();
+        let mos = mos.object_storage();
+        let tags = mos.get_user_tags("svc", "a b/c").await.unwrap();
+        assert_eq!(tags, vec![IamTag::new("managed-by", "HQ")]);
+        assert!(
+            mos.replace_user_tags("svc", "u", &[])
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        mos.delete_user_tag("svc", "u", "hq-resource-id")
+            .await
+            .unwrap();
+        let reqs = server.requests();
+        assert_eq!(
+            reqs[0].target,
+            "/1.3/object-storage-2/svc/users/a%20b%2Fc/tags"
+        );
+        assert_eq!(
+            (reqs[1].method.as_str(), reqs[1].body.as_str()),
+            ("PUT", "[]")
+        );
+        assert_eq!(reqs[2].method, "DELETE");
+        assert_eq!(
+            reqs[2].target,
+            "/1.3/object-storage-2/svc/users/u/tags/hq-resource-id"
+        );
+    }
+
+    #[tokio::test]
+    async fn roles_create_with_tags_and_groups_list() {
+        let server = MockServer::start(vec![
+            Canned::json(
+                201,
+                r#"{"name":"r","arn":"arn:aws:iam::1:role/r","created_at":"2025-01-01T00:00:00Z","tags":[{"key":"k","value":"v"}]}"#,
+            ),
+            Canned::json(200, r#"[{"key":"k","value":"w"}]"#),
+            Canned::json(200, r#"[{"name":"g","arn":"arn:aws:iam::1:group/g","created_at":"2025-01-01T00:00:00Z"}]"#),
+        ])
+        .await;
+        let client = server.client();
+        let mos = client.object_storage();
+        let role = mos
+            .create_role(
+                "svc",
+                &CreateRoleRequest {
+                    name: "r".into(),
+                    tags: Some(vec![IamTag::new("k", "v")]),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(role.tags.unwrap().len(), 1);
+        mos.replace_role_tags("svc", "r", &[IamTag::new("k", "w")])
+            .await
+            .unwrap();
+        assert_eq!(mos.list_groups("svc").await.unwrap()[0].name, "g");
+        let reqs = server.requests();
+        assert_eq!(
+            reqs[0].body,
+            r#"{"name":"r","tags":[{"key":"k","value":"v"}]}"#
+        );
+        assert_eq!(reqs[1].target, "/1.3/object-storage-2/svc/roles/r/tags");
+        assert_eq!(reqs[1].body, r#"[{"key":"k","value":"w"}]"#);
+        assert_eq!(reqs[2].target, "/1.3/object-storage-2/svc/groups");
+    }
+
+    #[tokio::test]
+    async fn malformed_tags_are_a_decode_error() {
+        let server = MockServer::start(vec![Canned::json(200, r#"{"tags":"nope"}"#)]).await;
+        let err = server
+            .client()
+            .object_storage()
+            .get_role_tags("svc", "r")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, crate::Error::Decode(_)), "{err:?}");
+    }
+}

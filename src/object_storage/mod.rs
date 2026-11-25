@@ -202,6 +202,60 @@ impl<'a> ObjectStorageHandler<'a> {
             .await
     }
 
+    /// Returns the IAM tags of a user.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/users/{username}/tags`
+    pub async fn get_user_tags(&self, uuid: &str, username: &str) -> Result<Vec<IamTag>, Error> {
+        self.client
+            .get(&format!(
+                "/1.3/object-storage-2/{}/users/{}/tags",
+                seg(uuid)?,
+                seg(username)?
+            ))
+            .await
+    }
+
+    /// Replaces all IAM tags of a user; tags not in `tags` are removed and an
+    /// empty slice clears them. Returns the resulting tags.
+    ///
+    /// `PUT /1.3/object-storage-2/{uuid}/users/{username}/tags`
+    pub async fn replace_user_tags(
+        &self,
+        uuid: &str,
+        username: &str,
+        tags: &[IamTag],
+    ) -> Result<Vec<IamTag>, Error> {
+        self.client
+            .put(
+                &format!(
+                    "/1.3/object-storage-2/{}/users/{}/tags",
+                    seg(uuid)?,
+                    seg(username)?
+                ),
+                &tags,
+            )
+            .await
+    }
+
+    /// Deletes one IAM tag of a user.
+    ///
+    /// `DELETE /1.3/object-storage-2/{uuid}/users/{username}/tags/{key}`
+    pub async fn delete_user_tag(
+        &self,
+        uuid: &str,
+        username: &str,
+        key: &str,
+    ) -> Result<(), Error> {
+        self.client
+            .delete(&format!(
+                "/1.3/object-storage-2/{}/users/{}/tags/{}",
+                seg(uuid)?,
+                seg(username)?,
+                seg(key)?
+            ))
+            .await
+    }
+
     // ─── User credentials ─────────────────────────────────────────────────────
 
     /// Returns a list of access keys for a user.
@@ -259,6 +313,125 @@ impl<'a> ObjectStorageHandler<'a> {
                 seg(uuid)?,
                 seg(username)?,
                 seg(access_key_id)?
+            ))
+            .await
+    }
+
+    // ─── Roles ────────────────────────────────────────────────────────────────
+
+    /// Returns all IAM roles of a service (not paginated).
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/roles`
+    pub async fn list_roles(&self, uuid: &str) -> Result<Vec<Role>, Error> {
+        self.client
+            .get(&format!("/1.3/object-storage-2/{}/roles", seg(uuid)?))
+            .await
+    }
+
+    /// Returns one IAM role.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/roles/{name}`
+    pub async fn get_role(&self, uuid: &str, name: &str) -> Result<Role, Error> {
+        self.client
+            .get(&format!(
+                "/1.3/object-storage-2/{}/roles/{}",
+                seg(uuid)?,
+                seg(name)?
+            ))
+            .await
+    }
+
+    /// Creates an IAM role; `req.tags` are applied atomically with creation.
+    ///
+    /// `POST /1.3/object-storage-2/{uuid}/roles`
+    pub async fn create_role(&self, uuid: &str, req: &CreateRoleRequest) -> Result<Role, Error> {
+        self.client
+            .post(&format!("/1.3/object-storage-2/{}/roles", seg(uuid)?), req)
+            .await
+    }
+
+    /// Deletes an IAM role.
+    ///
+    /// `DELETE /1.3/object-storage-2/{uuid}/roles/{name}`
+    pub async fn delete_role(&self, uuid: &str, name: &str) -> Result<(), Error> {
+        self.client
+            .delete(&format!(
+                "/1.3/object-storage-2/{}/roles/{}",
+                seg(uuid)?,
+                seg(name)?
+            ))
+            .await
+    }
+
+    /// Returns the IAM tags of a role.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/roles/{name}/tags`
+    pub async fn get_role_tags(&self, uuid: &str, name: &str) -> Result<Vec<IamTag>, Error> {
+        self.client
+            .get(&format!(
+                "/1.3/object-storage-2/{}/roles/{}/tags",
+                seg(uuid)?,
+                seg(name)?
+            ))
+            .await
+    }
+
+    /// Replaces all IAM tags of a role; tags not in `tags` are removed and an
+    /// empty slice clears them. Returns the resulting tags.
+    ///
+    /// `PUT /1.3/object-storage-2/{uuid}/roles/{name}/tags`
+    pub async fn replace_role_tags(
+        &self,
+        uuid: &str,
+        name: &str,
+        tags: &[IamTag],
+    ) -> Result<Vec<IamTag>, Error> {
+        self.client
+            .put(
+                &format!(
+                    "/1.3/object-storage-2/{}/roles/{}/tags",
+                    seg(uuid)?,
+                    seg(name)?
+                ),
+                &tags,
+            )
+            .await
+    }
+
+    /// Deletes one IAM tag of a role.
+    ///
+    /// `DELETE /1.3/object-storage-2/{uuid}/roles/{name}/tags/{key}`
+    pub async fn delete_role_tag(&self, uuid: &str, name: &str, key: &str) -> Result<(), Error> {
+        self.client
+            .delete(&format!(
+                "/1.3/object-storage-2/{}/roles/{}/tags/{}",
+                seg(uuid)?,
+                seg(name)?,
+                seg(key)?
+            ))
+            .await
+    }
+
+    // ─── Groups ───────────────────────────────────────────────────────────────
+
+    /// Returns all IAM groups of a service (not paginated). Groups carry no tags.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/groups`
+    pub async fn list_groups(&self, uuid: &str) -> Result<Vec<Group>, Error> {
+        self.client
+            .get(&format!("/1.3/object-storage-2/{}/groups", seg(uuid)?))
+            .await
+    }
+
+    /// Returns one IAM group.
+    ///
+    /// `GET /1.3/object-storage-2/{uuid}/groups/{name}`
+    pub async fn get_group(&self, uuid: &str, name: &str) -> Result<Group, Error> {
+        self.client
+            .get(&format!(
+                "/1.3/object-storage-2/{}/groups/{}",
+                seg(uuid)?,
+                seg(name)?
             ))
             .await
     }
@@ -428,7 +601,9 @@ impl<'a> ObjectStorageHandler<'a> {
         crate::pagination::collect_pages(
             100,
             |b: &Bucket| b.name.clone(),
-            |limit, offset| self.list_buckets_page(uuid, PageParams::new().limit(limit).offset(offset)),
+            |limit, offset| {
+                self.list_buckets_page(uuid, PageParams::new().limit(limit).offset(offset))
+            },
         )
         .await
     }

@@ -112,7 +112,12 @@ mod tests {
             Canned::json(200, r#"{"storages":{"storage":[]}}"#),
         ])
         .await;
-        let all = server.client().storages().list_all(&ListParams::new()).await.unwrap();
+        let all = server
+            .client()
+            .storages()
+            .list_all(&ListParams::new())
+            .await
+            .unwrap();
         assert_eq!(all.len(), 100);
         assert_eq!(server.requests().len(), 2);
     }
@@ -124,7 +129,12 @@ mod tests {
             Canned::json(200, storages(99..101)),
         ])
         .await;
-        let err = server.client().storages().list_all(&ListParams::new()).await.unwrap_err();
+        let err = server
+            .client()
+            .storages()
+            .list_all(&ListParams::new())
+            .await
+            .unwrap_err();
         assert!(matches!(err, Error::Pagination(_)), "{err:?}");
     }
 
@@ -132,7 +142,12 @@ mod tests {
     async fn oversized_page_fails() {
         // A server ignoring `limit` returns everything; that cannot be trusted as one page.
         let server = MockServer::start(vec![Canned::json(200, storages(0..101))]).await;
-        let err = server.client().storages().list_all(&ListParams::new()).await.unwrap_err();
+        let err = server
+            .client()
+            .storages()
+            .list_all(&ListParams::new())
+            .await
+            .unwrap_err();
         assert!(matches!(err, Error::Pagination(_)), "{err:?}");
     }
 
@@ -159,10 +174,18 @@ mod tests {
     async fn page_errors_propagate() {
         let server = MockServer::start(vec![
             Canned::json(200, storages(0..100)),
-            Canned::json(429, r#"{"error":{"error_code":"TOO_MANY_REQUESTS","error_message":"slow down"}}"#),
+            Canned::json(
+                429,
+                r#"{"error":{"error_code":"TOO_MANY_REQUESTS","error_message":"slow down"}}"#,
+            ),
         ])
         .await;
-        let err = server.client().storages().list_all(&ListParams::new()).await.unwrap_err();
+        let err = server
+            .client()
+            .storages()
+            .list_all(&ListParams::new())
+            .await
+            .unwrap_err();
         assert_eq!(err.status(), Some(429));
     }
 
@@ -170,12 +193,19 @@ mod tests {
     async fn mos_services_and_buckets_are_paged() {
         let server = MockServer::start(vec![
             Canned::json(200, r#"[{"uuid":"s1","name":"a","region":"europe-1"}]"#),
-            Canned::json(200, r#"[{"name":"b1","deleted":false},{"name":"b2","deleted":true}]"#),
+            Canned::json(
+                200,
+                r#"[{"name":"b1","deleted":false},{"name":"b2","deleted":true}]"#,
+            ),
         ])
         .await;
         let client = server.client();
         assert_eq!(client.object_storage().list_all().await.unwrap().len(), 1);
-        let buckets = client.object_storage().list_all_buckets("s1").await.unwrap();
+        let buckets = client
+            .object_storage()
+            .list_all_buckets("s1")
+            .await
+            .unwrap();
         assert_eq!(buckets.len(), 2);
         assert_eq!(
             server.targets(),

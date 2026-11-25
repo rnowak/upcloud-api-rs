@@ -160,12 +160,19 @@ impl<'a> NetworkHandler<'a> {
     /// `GET /1.3/server/{server_uuid}/networking`
     ///
     /// [UpCloud API docs](https://developers.upcloud.com/1.3/13-networks/#list-server-networks)
-    pub async fn get_server_networking(&self, server_uuid: &str) -> Result<Network, Error> {
-        let resp: NetworkResponse = self
+    pub async fn get_server_networking(
+        &self,
+        server_uuid: &str,
+    ) -> Result<crate::server::ServerNetworking, Error> {
+        #[derive(serde::Deserialize)]
+        struct Resp {
+            networking: crate::server::ServerNetworking,
+        }
+        let resp: Resp = self
             .client
             .get(&format!("/1.3/server/{}/networking", seg(server_uuid)?))
             .await?;
-        Ok(resp.network)
+        Ok(resp.networking)
     }
 
     /// Creates a network interface on a server.

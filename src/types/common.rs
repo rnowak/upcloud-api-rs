@@ -24,6 +24,35 @@ pub struct Labels {
     pub label: Vec<Label>,
 }
 
+impl Label {
+    pub fn new(key: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            value: value.into(),
+        }
+    }
+}
+
+impl Labels {
+    pub fn new(label: Vec<Label>) -> Self {
+        Self { label }
+    }
+}
+
+impl From<Vec<Label>> for Labels {
+    fn from(label: Vec<Label>) -> Self {
+        Self { label }
+    }
+}
+
+impl FromIterator<Label> for Labels {
+    fn from_iter<I: IntoIterator<Item = Label>>(iter: I) -> Self {
+        Self {
+            label: iter.into_iter().collect(),
+        }
+    }
+}
+
 // ─── SecretString ────────────────────────────────────────────────────────────
 
 /// A credential or one-time secret carried in a request or response body.

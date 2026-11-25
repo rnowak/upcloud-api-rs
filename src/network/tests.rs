@@ -1492,3 +1492,24 @@ fn deserialize_modify_peering_response() {
     assert_eq!(peer_ips.ip_network[1].address, "fc02:c4f3:99::/64");
     assert_eq!(peer_ips.ip_network[1].family, Family::IPv6);
 }
+
+#[tokio::test]
+async fn server_networking_reads_interfaces() {
+    use crate::test_support::{Canned, MockServer};
+    let server = MockServer::start(vec![Canned::json(
+        200,
+        r#"{"networking":{"interfaces":{"interface":[{"index":1,"mac":"aa:bb","network":"03000000-0000-4000-8000-000000000001","type":"private","ip_addresses":{"ip_address":[{"address":"10.0.0.2","family":"IPv4"}]}}]}}}"#,
+    )])
+    .await;
+    let net = server
+        .client()
+        .networks()
+        .get_server_networking("00000000-0000-4000-8000-000000000001")
+        .await
+        .unwrap();
+    assert_eq!(net.interfaces.interface.len(), 1);
+    assert_eq!(
+        server.targets(),
+        ["/1.3/server/00000000-0000-4000-8000-000000000001/networking"]
+    );
+}
